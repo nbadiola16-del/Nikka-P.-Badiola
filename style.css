@@ -548,13 +548,13 @@ footer a { color: var(--text); }
   .game-status-row { align-items: flex-start; flex-direction: column; }
   .game-tiles { grid-template-columns: repeat(6, 1fr); }
 }
-/* Center the Shut the Box card */
+
+/* Center the Shut the Box card in the achievements grid */
 .project-grid > .project[data-shutbox-trigger] {
   grid-column: 1 / -1;
   width: min(100%, calc((100% - 18px) / 2));
   justify-self: center;
 }
-
 @media (max-width: 800px) {
   .project-grid > .project[data-shutbox-trigger] {
     grid-column: auto;

@@ -96,7 +96,7 @@
 
         <a class="project reveal" href="#shut-the-box" data-shutbox-trigger aria-haspopup="dialog" aria-controls="shutbox-dialog" style="--orb:#ffcf70">
           <div class="project-visual"><div class="mock"><div class="mock-bar"><i></i><i></i><i></i></div><div class="mock-content"><div class="mock-copy"><b>Shut<br>the box.</b><i></i><i></i></div><div class="mock-img"></div></div></div></div>
-          <div class="project-info"><div><h3>Shut the Box</h3><p>PYTHON · TKINTER · 2D GAME</p></div><span class="project-arrow">↗</span></div>
+          <div class="project-info"><div><h3>The Game I Built</h3><p>PYTHON · TKINTER · 2D GAME</p></div><span class="project-arrow">↗</span></div>
         </a>
       </div>
     </section>
@@ -279,12 +279,13 @@
     <div class="education-dialog-head">
       <div>
         <div class="section-label">PYTHON 2D GAME PROJECT</div>
-        <h2 id="shutbox-title">Shut the Box</h2>
+        <h2 id="shutbox-title">The Game I Built</h2>
       </div>
-      <button class="education-close" type="button" aria-label="Close Shut the Box details">×</button>
+      <button class="education-close" type="button" aria-label="Close game details">×</button>
     </div>
     <div class="game-setup" id="game-setup">
-      <p class="hobbies-intro">Play the classic dice game in your browser. Choose a mode to begin.</p>
+      <p class="hobbies-intro">This is the first game I have ever created by coding. I used Python as the programming language.</p>
+      <p class="hobbies-intro">Play the game in your browser. Choose a mode to begin.</p>
       <div class="game-mode-buttons">
         <button type="button" class="button" data-game-mode="pvp">Player vs Player</button>
         <button type="button" class="button" data-game-mode="ai">Player vs AI</button>
@@ -311,7 +312,8 @@
         <button type="button" class="button" id="game-submit-button" disabled>Submit Move</button>
         <button type="button" class="text-link" id="game-new-button">New Game</button>
       </div>
-    </div>  </dialog>
+    </div>
+  </dialog>
 
   <footer>
     <span>© <span id="year"></span> Nikka Badiola. Made with ✳</span>
@@ -383,7 +385,7 @@
     connectDialog('[data-achievements-trigger]', 'achievements-dialog');
     connectDialog('[data-shutbox-trigger]', 'shutbox-dialog');
     // Browser version of Shut the Box
-    const gameState = { mode: 'pvp', player: 1, boards: [[...Array(12)].map(() => true), [...Array(12)].map(() => true)], selected: new Set(), roll: null, over: false };
+    const gameState = { mode: 'pvp', player: 1, boards: [Array(12).fill(true), Array(12).fill(true)], selected: new Set(), roll: null, over: false, aiTimer: null };
     const gameSetup = document.getElementById('game-setup');
     const gameArea = document.getElementById('game-board-area');
     const gameStatus = document.getElementById('game-status');
@@ -447,7 +449,14 @@
       gameRollText.textContent = `Final score: Player 1 ${p1}, ${gameState.mode === 'ai' ? 'AI' : 'Player 2'} ${p2}.`;
       renderGame();
     }
+    function cancelAiTurn() {
+      if (gameState.aiTimer !== null) {
+        window.clearTimeout(gameState.aiTimer);
+        gameState.aiTimer = null;
+      }
+    }
     function startBrowserGame(mode) {
+      cancelAiTurn();
       gameState.mode = mode; gameState.player = 1; gameState.boards = [Array(12).fill(true), Array(12).fill(true)];
       gameState.selected.clear(); gameState.roll = null; gameState.over = false;
       gameSetup.hidden = true; gameArea.hidden = false;
@@ -473,8 +482,9 @@
       gameRollText.textContent = gameState.mode === 'ai' && gameState.player === 2 ? 'AI is thinking…' : `Player ${gameState.player}: roll the dice.`;
       renderGame();
       if (gameState.mode === 'ai' && gameState.player === 2) {
-        window.setTimeout(() => {
-          if (gameState.over) return;
+        gameState.aiTimer = window.setTimeout(() => {
+          gameState.aiTimer = null;
+          if (gameState.over || gameState.mode !== 'ai' || gameState.player !== 2) return;
           const d1 = Math.floor(Math.random() * 6) + 1, d2 = Math.floor(Math.random() * 6) + 1, total = d1 + d2;
           gameState.roll = total;
           const combo = firstCombination(total, 1);
@@ -490,8 +500,8 @@
     document.querySelectorAll('[data-game-mode]').forEach(button => button.addEventListener('click', () => startBrowserGame(button.dataset.gameMode)));
     gameRollButton.addEventListener('click', rollForCurrentPlayer);
     gameSubmitButton.addEventListener('click', submitBrowserMove);
-    document.getElementById('game-new-button').addEventListener('click', () => { gameArea.hidden = true; gameSetup.hidden = false; });
-    document.getElementById('shutbox-dialog').addEventListener('close', () => { gameArea.hidden = true; gameSetup.hidden = false; });
+    document.getElementById('game-new-button').addEventListener('click', () => { cancelAiTurn(); gameState.over = true; gameArea.hidden = true; gameSetup.hidden = false; });
+    document.getElementById('shutbox-dialog').addEventListener('close', () => { cancelAiTurn(); gameState.over = true; gameArea.hidden = true; gameSetup.hidden = false; });
   </script>
 </body>
 </html>
