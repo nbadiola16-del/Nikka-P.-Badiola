@@ -93,6 +93,11 @@
           <div class="project-visual"><div class="mock"><div class="mock-bar"><i></i><i></i><i></i></div><div class="mock-content"><div class="mock-copy"><b>Little by<br>little.</b><i></i><i></i></div><div class="mock-img"></div></div></div></div>
           <div class="project-info"><div><h3>Achievements & Goals</h3><p>GROWTH · GRATITUDE · GOALS</p></div><span class="project-arrow">↗</span></div>
         </a>
+
+        <a class="project reveal" href="#shut-the-box" data-shutbox-trigger aria-haspopup="dialog" aria-controls="shutbox-dialog" style="--orb:#ffcf70">
+          <div class="project-visual"><div class="mock"><div class="mock-bar"><i></i><i></i><i></i></div><div class="mock-content"><div class="mock-copy"><b>Shut<br>the box.</b><i></i><i></i></div><div class="mock-img"></div></div></div></div>
+          <div class="project-info"><div><h3>Shut the Box</h3><p>PYTHON · TKINTER · 2D GAME</p></div><span class="project-arrow">↗</span></div>
+        </a>
       </div>
     </section>
 
@@ -269,6 +274,45 @@
     </div>
   </dialog>
 
+
+  <dialog class="education-dialog game-dialog" id="shutbox-dialog" aria-labelledby="shutbox-title">
+    <div class="education-dialog-head">
+      <div>
+        <div class="section-label">PYTHON 2D GAME PROJECT</div>
+        <h2 id="shutbox-title">Shut the Box</h2>
+      </div>
+      <button class="education-close" type="button" aria-label="Close Shut the Box details">×</button>
+    </div>
+    <div class="game-setup" id="game-setup">
+      <p class="hobbies-intro">Play the classic dice game in your browser. Choose a mode to begin.</p>
+      <div class="game-mode-buttons">
+        <button type="button" class="button" data-game-mode="pvp">Player vs Player</button>
+        <button type="button" class="button" data-game-mode="ai">Player vs AI</button>
+      </div>
+    </div>
+    <div class="game-board-area" id="game-board-area" hidden>
+      <div class="game-status-row">
+        <span class="section-label" id="game-status">Player 1 turn</span>
+        <span class="game-score" id="game-score"></span>
+      </div>
+      <div class="game-boards">
+        <div class="game-player-board" id="player1-board-wrap">
+          <h3 id="player1-name">Player 1</h3>
+          <div class="game-tiles" id="player1-tiles"></div>
+        </div>
+        <div class="game-player-board" id="player2-board-wrap">
+          <h3 id="player2-name">Player 2</h3>
+          <div class="game-tiles" id="player2-tiles"></div>
+        </div>
+      </div>
+      <div class="game-controls">
+        <p class="game-roll" id="game-roll">Roll the dice to start your turn.</p>
+        <button type="button" class="button" id="game-roll-button">Roll Dice</button>
+        <button type="button" class="button" id="game-submit-button" disabled>Submit Move</button>
+        <button type="button" class="text-link" id="game-new-button">New Game</button>
+      </div>
+    </div>  </dialog>
+
   <footer>
     <span>© <span id="year"></span> Nikka Badiola. Made with ✳</span>
     <div class="socials">
@@ -337,6 +381,117 @@
     connectDialog('[data-hobbies-trigger]', 'hobbies-dialog');
     connectDialog('[data-discovery-trigger]', 'discovery-dialog');
     connectDialog('[data-achievements-trigger]', 'achievements-dialog');
+    connectDialog('[data-shutbox-trigger]', 'shutbox-dialog');
+    // Browser version of Shut the Box
+    const gameState = { mode: 'pvp', player: 1, boards: [[...Array(12)].map(() => true), [...Array(12)].map(() => true)], selected: new Set(), roll: null, over: false };
+    const gameSetup = document.getElementById('game-setup');
+    const gameArea = document.getElementById('game-board-area');
+    const gameStatus = document.getElementById('game-status');
+    const gameScore = document.getElementById('game-score');
+    const gameRollText = document.getElementById('game-roll');
+    const gameRollButton = document.getElementById('game-roll-button');
+    const gameSubmitButton = document.getElementById('game-submit-button');
+
+    function remainingScore(player) {
+      return gameState.boards[player].reduce((sum, open, index) => sum + (open ? index + 1 : 0), 0);
+    }
+    function hasCombination(target, player) {
+      const openNumbers = gameState.boards[player].map((open, i) => open ? i + 1 : 0).filter(Boolean);
+      for (let mask = 1; mask < (1 << openNumbers.length); mask++) {
+        let total = 0;
+        for (let i = 0; i < openNumbers.length; i++) if (mask & (1 << i)) total += openNumbers[i];
+        if (total === target) return true;
+      }
+      return false;
+    }
+    function firstCombination(target, player) {
+      const openNumbers = gameState.boards[player].map((open, i) => open ? i + 1 : 0).filter(Boolean);
+      for (let mask = 1; mask < (1 << openNumbers.length); mask++) {
+        let total = 0; const combo = [];
+        for (let i = 0; i < openNumbers.length; i++) if (mask & (1 << i)) { total += openNumbers[i]; combo.push(openNumbers[i]); }
+        if (total === target) return combo;
+      }
+      return null;
+    }
+    function renderGame() {
+      for (let player = 0; player < 2; player++) {
+        const grid = document.getElementById(player === 0 ? 'player1-tiles' : 'player2-tiles');
+        const wrapper = document.getElementById(player === 0 ? 'player1-board-wrap' : 'player2-board-wrap');
+        grid.replaceChildren();
+        wrapper.classList.toggle('active-player', gameState.player === player + 1 && !gameState.over);
+        gameState.boards[player].forEach((open, index) => {
+          const tile = document.createElement('button');
+          tile.type = 'button'; tile.className = 'game-tile'; tile.textContent = String(index + 1);
+          tile.disabled = !open || gameState.over || gameState.player !== player + 1 || gameState.roll === null;
+          if (!open) tile.classList.add('closed-tile');
+          if (gameState.player === player + 1 && gameState.selected.has(index + 1)) tile.classList.add('selected-tile');
+          tile.addEventListener('click', () => {
+            if (gameState.selected.has(index + 1)) gameState.selected.delete(index + 1);
+            else gameState.selected.add(index + 1);
+            renderGame();
+          });
+          grid.append(tile);
+        });
+      }
+      document.getElementById('player2-name').textContent = gameState.mode === 'ai' ? 'AI' : 'Player 2';
+      gameScore.textContent = `Score: ${remainingScore(0)} – ${remainingScore(1)}`;
+      gameRollButton.disabled = gameState.over || gameState.roll !== null || (gameState.mode === 'ai' && gameState.player === 2);
+      const selectedTotal = [...gameState.selected].reduce((a, b) => a + b, 0);
+      gameSubmitButton.disabled = gameState.over || gameState.roll === null || selectedTotal !== gameState.roll;
+    }
+    function finishGame() {
+      gameState.over = true;
+      const p1 = remainingScore(0), p2 = remainingScore(1);
+      const winner = p1 < p2 ? 'Player 1 wins!' : p2 < p1 ? `${gameState.mode === 'ai' ? 'AI' : 'Player 2'} wins!` : 'It is a tie!';
+      gameStatus.textContent = `Game over — ${winner}`;
+      gameRollText.textContent = `Final score: Player 1 ${p1}, ${gameState.mode === 'ai' ? 'AI' : 'Player 2'} ${p2}.`;
+      renderGame();
+    }
+    function startBrowserGame(mode) {
+      gameState.mode = mode; gameState.player = 1; gameState.boards = [Array(12).fill(true), Array(12).fill(true)];
+      gameState.selected.clear(); gameState.roll = null; gameState.over = false;
+      gameSetup.hidden = true; gameArea.hidden = false;
+      gameStatus.textContent = 'Player 1 turn'; gameRollText.textContent = 'Roll the dice to start your turn.';
+      renderGame();
+    }
+    function rollForCurrentPlayer() {
+      if (gameState.over || gameState.roll !== null) return;
+      const d1 = Math.floor(Math.random() * 6) + 1, d2 = Math.floor(Math.random() * 6) + 1;
+      gameState.roll = d1 + d2; gameState.selected.clear();
+      const playerIndex = gameState.player - 1;
+      const prefix = gameState.mode === 'ai' && gameState.player === 2 ? 'AI rolled' : `Player ${gameState.player} rolled`;
+      gameRollText.textContent = `${prefix} ${d1} + ${d2} = ${gameState.roll}. Choose open tiles that add up to ${gameState.roll}.`;
+      if (!hasCombination(gameState.roll, playerIndex)) { finishGame(); return; }
+      renderGame();
+    }
+    function submitBrowserMove() {
+      if ([...gameState.selected].reduce((a, b) => a + b, 0) !== gameState.roll) return;
+      gameState.selected.forEach(number => { gameState.boards[gameState.player - 1][number - 1] = false; });
+      gameState.selected.clear(); gameState.roll = null;
+      gameState.player = gameState.player === 1 ? 2 : 1;
+      gameStatus.textContent = gameState.mode === 'ai' && gameState.player === 2 ? 'AI turn' : `Player ${gameState.player} turn`;
+      gameRollText.textContent = gameState.mode === 'ai' && gameState.player === 2 ? 'AI is thinking…' : `Player ${gameState.player}: roll the dice.`;
+      renderGame();
+      if (gameState.mode === 'ai' && gameState.player === 2) {
+        window.setTimeout(() => {
+          if (gameState.over) return;
+          const d1 = Math.floor(Math.random() * 6) + 1, d2 = Math.floor(Math.random() * 6) + 1, total = d1 + d2;
+          gameState.roll = total;
+          const combo = firstCombination(total, 1);
+          gameRollText.textContent = `AI rolled ${d1} + ${d2} = ${total}.`;
+          if (!combo) { finishGame(); return; }
+          combo.forEach(number => { gameState.boards[1][number - 1] = false; });
+          gameState.roll = null; gameState.player = 1; gameStatus.textContent = 'Player 1 turn';
+          gameRollText.textContent = `AI closed tiles ${combo.join(', ')}. Your turn — roll the dice.`;
+          renderGame();
+        }, 650);
+      }
+    }
+    document.querySelectorAll('[data-game-mode]').forEach(button => button.addEventListener('click', () => startBrowserGame(button.dataset.gameMode)));
+    gameRollButton.addEventListener('click', rollForCurrentPlayer);
+    gameSubmitButton.addEventListener('click', submitBrowserMove);
+    document.getElementById('game-new-button').addEventListener('click', () => { gameArea.hidden = true; gameSetup.hidden = false; });
+    document.getElementById('shutbox-dialog').addEventListener('close', () => { gameArea.hidden = true; gameSetup.hidden = false; });
   </script>
 </body>
 </html>
